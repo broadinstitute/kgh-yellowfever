@@ -1,0 +1,60 @@
+nextclade dataset get --name 'nextstrain/yellow-fever/prM-E' \
+	--output-dir 'nextclade_assignment/contextual'
+
+nextclade run \
+   	--input-dataset nextclade_assignment/contextual \
+   	--output-all=nextclade_assignment/output/ \
+   	raw_data/yfv_25nov5_all_contextual.fasta
+
+augur align \
+	--sequences working_data/yfv_25nov5_clades_contextual.fasta \
+	--reference-sequence raw_data/yfv_reference.fasta \
+	--output working_data/yfv_25nov5_clades_contextual_aln.fasta \
+	--remove-reference \
+	--fill-gaps
+
+iqtree -s working_data/yfv_25nov5_clades_contextual_aln.fasta \
+	-m GTR -B 1000 \
+	-pre /Users/tbrockfi/projects/sl_metagenomics/yfv/working_data/iqtree/clades_iv_v
+
+augur refine \
+  	--tree working_data/iqtree/clades_iv_v.treefile \
+  	--output-tree working_data/ancestral/clades_iv_v.nwk \
+	--root mid_point 
+augur traits \
+  	--tree working_data/ancestral/clades_iv_v.nwk \
+  	--metadata working_data/yfv_25nov5_clades_metadata.tsv \
+  	--output-node-data working_data/ancestral/traits.json \
+  	--columns country \
+  	--confidence
+
+augur ancestral \
+  	--tree working_data/ancestral/clades_iv_v.nwk \
+  	--alignment working_data/yfv_25nov5_clades_contextual_aln.fasta \
+  	--output-node-data working_data/ancestral/clades_nt_muts.json \
+  	--inference joint \
+	--root-sequence raw_data/yfv_reference.fasta
+
+augur translate \
+  	--tree working_data/ancestral/clades_iv_v.nwk \
+  	--ancestral-sequences working_data/ancestral/clades_nt_muts.json \
+  	--reference-sequence raw_data/yfv_genemap.gff \
+ 	--output-node-data working_data/ancestral/clades_aa_muts.json 
+
+augur export v2 \
+  	--tree working_data/ancestral/clades_iv_v.nwk \
+  	--metadata working_data/yfv_25nov5_clades_metadata.tsv \
+  	--node-data working_data/ancestral/clades_nt_muts.json \
+		working_data/ancestral/clades_aa_muts.json \
+		working_data/ancestral/traits.json \
+  	--output working_data/ancestral/yfv_25nov12.json
+
+augur align \
+	--sequences working_data/beast/yfv_25nov12_beast.fasta \
+	--reference-sequence raw_data/yfv_reference.fasta \
+	--output working_data/beast/yfv_25nov12_beast_aln.fasta  \
+	--remove-reference \
+	--fill-gaps
+
+
+
